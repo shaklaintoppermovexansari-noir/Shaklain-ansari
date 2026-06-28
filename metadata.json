@@ -1,0 +1,8 @@
+{
+  "name": "Remix: Xnova-shaklain.com",
+  "description": "Premium educational platform for Class 8-12, NEET, and JEE students featuring notes, quizzes, and a doubt-clearing forum.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

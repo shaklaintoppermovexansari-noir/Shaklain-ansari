@@ -1,0 +1,88 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and progress data",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "class": { "type": "string" },
+        "progress": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "Educational notes and books",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "subject": { "type": "string" },
+        "classLevel": { "type": "string" },
+        "format": { "type": "string", "enum": ["pdf", "digital", "book"] },
+        "url": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subject", "classLevel", "format"]
+    },
+    "Quiz": {
+      "title": "Quiz",
+      "description": "Assessment quizzes",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "classLevel": { "type": "string" },
+        "questions": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subject", "classLevel"]
+    },
+    "ForumPost": {
+      "title": "ForumPost",
+      "description": "Doubt clearing post",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "tags": { "type": "array" },
+        "solved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "title", "content"]
+    }
+  },
+  "firestore": {
+    "users/{uid}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "notes/{noteId}": {
+      "schema": "Note",
+      "description": "Educational materials"
+    },
+    "quizzes/{quizId}": {
+      "schema": "Quiz",
+      "description": "Assessments"
+    },
+    "posts/{postId}": {
+      "schema": "ForumPost",
+      "description": "Forum discussions"
+    },
+    "posts/{postId}/replies/{replyId}": {
+      "schema": "object",
+      "description": "Replies to forum posts"
+    }
+  }
+}

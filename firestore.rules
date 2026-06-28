@@ -1,0 +1,111 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net Default-Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Is valid identifier helper
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$'); 
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // 1. User profile security rules
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && incoming().email is string
+        && incoming().displayName is string
+        && incoming().displayName.size() <= 100
+        && incoming().pfClass is string
+        && incoming().pfClass.size() <= 100;
+        
+      allow update: if isOwner(userId)
+        && incoming().email == existing().email
+        && incoming().displayName is string
+        && incoming().displayName.size() <= 100
+        && incoming().pfClass is string
+        && incoming().pfClass.size() <= 100
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'pfClass', 'updatedAt']);
+
+      // Nested collection for notes purchased by the user
+      match /purchased/{noteId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isValidId(noteId)
+          && incoming().noteId == noteId
+          && incoming().noteTitle is string
+          && incoming().noteTitle.size() <= 200;
+        allow delete: if false; // Purchases are immortal records!
+      }
+    }
+
+    // 2. Educational materials/notes (Read-only for signed-in readers, admin write)
+    match /notes/{noteId} {
+      allow list, get: if isSignedIn();
+      allow write: if false; // System-authorized write only
+    }
+
+    // 3. Quizzes (Read-only for authenticated scholars)
+    match /quizzes/{quizId} {
+      allow list, get: if isSignedIn();
+      allow write: if false;
+    }
+
+    // 4. Doubt posts and replies
+    match /posts/{postId} {
+      allow list: if isSignedIn();
+      allow get: if isSignedIn() && isValidId(postId);
+      allow create: if isSignedIn()
+        && isValidId(postId)
+        && incoming().authorId == request.auth.uid
+        && incoming().title is string
+        && incoming().title.size() <= 300
+        && incoming().content is string
+        && incoming().content.size() <= 5000;
+      allow update: if isSignedIn()
+        && isValidId(postId)
+        && existing().authorId == request.auth.uid
+        && incoming().authorId == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'solved', 'updatedAt']);
+      allow delete: if isSignedIn() && existing().authorId == request.auth.uid;
+
+      // Nested collection for doubt replies
+      match /replies/{replyId} {
+        allow list: if isSignedIn();
+        allow get: if isSignedIn() && isValidId(replyId);
+        allow create: if isSignedIn()
+          && isValidId(replyId)
+          && incoming().authorId == request.auth.uid
+          && incoming().content is string
+          && incoming().content.size() <= 5000;
+        allow update: if isSignedIn()
+          && isValidId(replyId)
+          && existing().authorId == request.auth.uid
+          && incoming().authorId == request.auth.uid
+          && incoming().diff(existing()).affectedKeys().hasOnly(['content', 'updatedAt']);
+        allow delete: if isSignedIn() && existing().authorId == request.auth.uid;
+      }
+    }
+  }
+}
